@@ -9,5 +9,9 @@ contextBridge.exposeInMainWorld('worldClock', {
   resize: (w, h) => ipcRenderer.send('window:resize', w, h),
   getCatalog: () => ipcRenderer.invoke('catalog:get'),
   addCity: city => ipcRenderer.invoke('city:add', city),
-  cancelDialog: () => ipcRenderer.send('dialog:cancel')
+  cancelDialog: () => ipcRenderer.send('dialog:cancel'),
+  tipShow: (text, left) => ipcRenderer.send('tip:show', text, left),
+  tipHide: () => ipcRenderer.send('tip:hide'),
+  tipSize: (w, h) => ipcRenderer.send('tip:size', w, h),
+  onTipText: cb => ipcRenderer.on('tip:text', (_e, t) => cb(t))
 });

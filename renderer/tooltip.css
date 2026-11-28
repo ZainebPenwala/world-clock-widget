@@ -1,0 +1,4 @@
+html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; }
+#tip { display: inline-block; margin: 8px; padding: 8px 12px; border-radius: 8px; white-space: pre;
+  background: rgba(24, 28, 34, .96); border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 3px 12px rgba(0, 0, 0, .45);
+  color: #E8ECF1; font: 12px/1.45 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Ubuntu, Cantarell, sans-serif; }

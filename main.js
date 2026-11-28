@@ -8,6 +8,8 @@ if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }   // sing
 if (process.platform === 'linux') app.commandLine.appendSwitch('enable-transparent-visuals');
 
 let S, win = null, dlg = null, busy = false, menuOpen = false, drag = null;
+let tip = null, tipWanted = false, tipVisible = false, tipLeft = 0;
+const WIN_FRAME = process.platform === 'win32' ? { thickFrame: false } : {};
 const PAD = 14; // transparent margin around the card (room for the shadow)
 
 const save = () => store.save(S);
@@ -44,7 +46,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 600, height: 100, show: false, frame: false, transparent: true, hasShadow: false,
     resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
-    backgroundColor: '#00000000', title: 'World Clock',
+    backgroundColor: '#00000000', title: 'World Clock', ...WIN_FRAME,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
   });
   win.setMenu(null);
@@ -63,9 +65,10 @@ ipcMain.on('window:resize', (_e, w, h) => {
   const b = win.getBounds(), v = virtualBounds();
   const anchorRight = b.x + b.width / 2 > (v.l + v.r) / 2;   // grow/shrink towards the left on the right half
   const x = anchorRight ? b.x + b.width - w : b.x;
-  win.setResizable(true);
+  const flip = process.platform !== 'win32';   // toggling resizable on Windows redraws a ghost title bar
+  if (flip) win.setResizable(true);
   win.setBounds({ x, y: b.y, width: w, height: h });
-  win.setResizable(false);
+  if (flip) win.setResizable(false);
   if (S.left == null || S.top == null) defaultPosition();
   else if (!win.isVisible()) win.setPosition(S.left, S.top);
   confirmOnScreen();
@@ -73,7 +76,7 @@ ipcMain.on('window:resize', (_e, w, h) => {
   savePosition();
 });
 
-ipcMain.on('drag:start', (_e, sx, sy) => { const [x, y] = win.getPosition(); drag = { sx, sy, x, y }; });
+ipcMain.on('drag:start', (_e, sx, sy) => { hideTip(); const [x, y] = win.getPosition(); drag = { sx, sy, x, y }; });
 ipcMain.on('drag:move', (_e, sx, sy) => { if (drag && win) win.setPosition(Math.round(drag.x + sx - drag.sx), Math.round(drag.y + sy - drag.sy)); });
 ipcMain.on('drag:end', () => { if (!drag) return; drag = null; confirmOnScreen(); savePosition(); });
 
@@ -88,6 +91,41 @@ ipcMain.handle('city:add', (_e, city) => {
   return { ok: true };
 });
 ipcMain.on('dialog:cancel', () => { if (dlg) dlg.close(); });
+
+// ---- Custom tooltip (a native one is drawn *behind* an always-on-top window) ----
+function createTip() {
+  tip = new BrowserWindow({
+    width: 260, height: 90, show: false, frame: false, transparent: true, hasShadow: false,
+    resizable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, fullscreenable: false,
+    backgroundColor: '#00000000', ...WIN_FRAME,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
+  });
+  tip.setMenu(null);
+  tip.setIgnoreMouseEvents(true);
+  tip.loadFile(path.join(__dirname, 'renderer', 'tooltip.html'));
+}
+function hideTip() {
+  tipWanted = false; tipVisible = false;
+  if (tip && !tip.isDestroyed()) tip.hide();
+}
+ipcMain.on('tip:show', (_e, text, left) => {
+  if (!tip || busy || menuOpen || drag) return;
+  tipWanted = true; tipLeft = left;
+  tip.webContents.send('tip:text', text);
+});
+ipcMain.on('tip:hide', hideTip);
+ipcMain.on('tip:size', (_e, w, h) => {
+  if (!tip || !win || !tipWanted) return;
+  w = Math.ceil(w); h = Math.ceil(h);
+  const wb = win.getBounds(), wa = screen.getDisplayMatching(wb).workArea;
+  const x = Math.round(Math.min(Math.max(tipLeft - 8, wa.x), wa.x + wa.width - w));
+  let y = wb.y + wb.height - PAD + 2;                          // just under the bar
+  if (y + h > wa.y + wa.height) y = wb.y + PAD - h - 2;        // no room below: show above
+  tip.setBounds({ x, y: Math.round(y), width: w, height: h });
+  tip.setAlwaysOnTop(true, 'screen-saver');
+  tip.showInactive();
+  tipVisible = true;
+});
 
 // ---- City list edits -----------------------------------------------------
 function moveCity(i, delta) {
@@ -114,6 +152,7 @@ async function resetCities() {
 }
 function showAddCity() {
   if (dlg) { dlg.focus(); return; }
+  hideTip();
   busy = true;
   dlg = new BrowserWindow({
     width: 500, height: 560, title: 'World Clock - Add a city', resizable: false, minimizable: false,
@@ -130,6 +169,7 @@ function toggle(label, key, after) {
   return { label, type: 'checkbox', checked: !!S[key], click: m => { S[key] = m.checked; save(); if (after) after(); push(); } };
 }
 ipcMain.on('menu:show', () => {
+  hideTip();
   const n = S.cities.length;
   const menu = Menu.buildFromTemplate([
     { label: 'Add city...', click: showAddCity },
@@ -161,11 +201,13 @@ app.whenReady().then(() => {
   S = store.load(app.getPath('userData'), process.argv.includes('--reset'));
   if (process.platform === 'darwin') app.dock.hide();
   createWindow();
+  createTip();
   // Keep it on top: other apps / full-screen windows / screen switches can bury it.
   let ticks = 0;
   setInterval(() => {
     if (!win || busy || menuOpen || drag) return;
     ticks++;
+    if (tipVisible && tip && !tip.isDestroyed()) { tip.moveTop(); return; }   // keep the tooltip above the bar
     if (S.topmost) {
       if (win.isMinimized()) win.restore();
       if (!win.isVisible()) win.showInactive();

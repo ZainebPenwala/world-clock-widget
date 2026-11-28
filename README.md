@@ -12,6 +12,7 @@ Works on **Windows, macOS and Linux**. Free, open source, no account, no trackin
 - **Sky colours**: each city is tinted by its local time of day and blended into one bar
 - Status dot per city: 🟢 working hours (Mon-Fri 09-18), 🟠 early/late (07-09, 18-21), ⚪ night or weekend
 - Highlights the city in your own time zone and any city that's on a different day
+- Custom hover tooltip with full date, UTC offset and time of day that always appears above other windows
 - Shows `+9h` style offsets relative to you; hover a city for its full date and UTC offset
 - Drag anywhere, position remembered, stays on screen, always on top (optional)
 - 12/24-hour clock, optional seconds, start at login
@@ -24,18 +25,35 @@ Go to the [**Releases**](../../releases/latest) page and download the file for y
 | OS | File | How to install |
 |----|------|----------------|
 | Windows | `World Clock Setup x.y.z.exe` (installer) or `World Clock x.y.z.exe` (portable) | Double-click. If SmartScreen warns, click **More info → Run anyway** (the app isn't code-signed). |
-| macOS | `World Clock-x.y.z.dmg` (`-arm64` for Apple Silicon M1/M2/M3/M4, otherwise Intel) | Open the dmg, drag to **Applications**. First launch: **right-click → Open → Open**. |
+| macOS | `World Clock-x.y.z-arm64.dmg` (Apple Silicon: M1, M2, M3, M4...) or `World Clock-x.y.z.dmg` (Intel) | Open the dmg, drag **World Clock** to **Applications**, then follow [**macOS first launch**](#macos-first-launch) below. |
 | Linux (any) | `World Clock-x.y.z.AppImage` | `chmod +x "World Clock-"*.AppImage` then run it. |
 | Linux (Debian/Ubuntu) | `world-clock-widget_x.y.z_amd64.deb` | `sudo apt install ./world-clock-widget_*_amd64.deb` |
 
 Then right-click the bar and tick **Start at login** if you want it every time.
+
+### macOS first launch
+
+The app is open source but not signed with a paid Apple Developer certificate, so macOS may say
+**"World Clock is damaged and can't be opened"**. The app is fine: macOS just blocks unsigned downloads.
+Fix it once, in Terminal:
+
+```bash
+xattr -cr "/Applications/World Clock.app"
+```
+
+Then open World Clock normally. (You can also try **System Settings → Privacy & Security → Open Anyway**.)
+You only need to do this once per download.
+
+### Windows first launch
+
+If Windows SmartScreen shows "Windows protected your PC", click **More info → Run anyway**.
 
 ## Run from source
 
 Requires [Node.js](https://nodejs.org) 18 or newer and git.
 
 ```bash
-git clone https://github.com/yourname/world-clock-widget.git
+git clone https://github.com/ZainebPenwala/world-clock-widget.git
 cd world-clock-widget
 npm install
 npm start
@@ -91,7 +109,7 @@ The result appears in `dist/` for the OS you build on (build on Windows for `.ex
 | Problem | Fix |
 |---------|-----|
 | Nothing appears | Run `npm run start:reset`; check it isn't already running (only one instance is allowed). |
-| macOS: "can't be opened because it is from an unidentified developer" | Right-click the app → **Open**. |
+| macOS: "World Clock is damaged and can't be opened" | Run `xattr -cr "/Applications/World Clock.app"` in Terminal, then open it again (see [macOS first launch](#macos-first-launch)). |
 | Windows SmartScreen warning | **More info → Run anyway** (unsigned build). |
 | Linux: black/opaque background | Needs a compositing window manager; try `--disable-gpu`. |
 | Linux Wayland: can't drag / position not remembered | Run with `--ozone-platform=x11`, or use an X11 session. |

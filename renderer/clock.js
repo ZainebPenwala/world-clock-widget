@@ -1,6 +1,7 @@
 const api = window.worldClock;
 const card = document.getElementById('card'), row = document.getElementById('row');
-let S = null, cells = [], lastW = 0, lastH = 0;
+let S = null, cells = [], lastW = 0, lastH = 0, tipTimer = null;
+function hideTip() { clearTimeout(tipTimer); api.tipHide(); }
 
 // Sky colour by local hour: night, dawn, sunrise, morning, noon, golden hour, sunset, dusk.
 const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
@@ -40,7 +41,7 @@ const el = (cls, tag = 'div') => { const e = document.createElement(tag); e.clas
 
 function build() {
   document.body.className = S.sky ? 'sky' : 'dark';
-  row.textContent = ''; cells = [];
+  hideTip(); row.textContent = ''; cells = [];
   const home = canon(Intl.DateTimeFormat().resolvedOptions().timeZone);
   let first = true;
   for (const c of S.cities) {
@@ -49,7 +50,13 @@ function build() {
     const cell = el('cell'); if (canon(c.zone) === home) cell.classList.add('home');
     const head = el('head'), dot = el('dot'), name = el('name'), time = el('time'), sub = el('sub');
     name.textContent = c.name; head.append(dot, name); cell.append(head, time, sub); row.appendChild(cell);
-    cells.push({ c, cell, dot, time, sub });
+    const x = { c, cell, dot, time, sub, tip: '' };
+    cell.addEventListener('mouseenter', () => {
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => api.tipShow(x.tip, window.screenX + cell.getBoundingClientRect().left), 350);
+    });
+    cell.addEventListener('mouseleave', hideTip);
+    cells.push(x);
   }
   update();
 }
@@ -77,7 +84,7 @@ function update() {
     x.sub.appendChild(day);
     if (diff) x.sub.appendChild(document.createTextNode(' ' + diff));
 
-    x.cell.title = `${new Intl.DateTimeFormat(undefined, { timeZone: x.c.zone, dateStyle: 'full' }).format(now)}\n` +
+    x.tip = `${new Intl.DateTimeFormat(undefined, { timeZone: x.c.zone, dateStyle: 'full' }).format(now)}\n` +
       `${utcLabel(p.offset)}  -  ${x.c.zone}` + (S.sky ? `\n${skyPhase(frac)}` : '');
     colors.push(skyColor(frac));
   }
@@ -105,11 +112,11 @@ function reportSize() {
 let dragging = false;
 document.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
-  dragging = true; document.body.setPointerCapture(e.pointerId); api.dragStart(e.screenX, e.screenY);
+  hideTip(); dragging = true; document.body.setPointerCapture(e.pointerId); api.dragStart(e.screenX, e.screenY);
 });
 document.addEventListener('pointermove', e => { if (dragging) api.dragMove(e.screenX, e.screenY); });
 document.addEventListener('pointerup', () => { if (dragging) { dragging = false; api.dragEnd(); } });
-document.addEventListener('contextmenu', e => { e.preventDefault(); api.showMenu(); });
+document.addEventListener('contextmenu', e => { e.preventDefault(); hideTip(); api.showMenu(); });
 
 api.onSettings(s => { S = s; build(); });
 api.getSettings().then(s => { S = s; build(); setInterval(update, 1000); });

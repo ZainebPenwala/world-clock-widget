@@ -3,7 +3,7 @@
 A slim, always-on-top desktop bar that shows the current time in the cities your team works in.
 Works on **Windows, macOS and Linux**. Free, open source, no account, no tracking, no network access.
 
-[▶ Open the World Clock demo](https://zainebpenwala.github.io/world-clock-widget/demo.html)
+[▶ Open the World Clock demo](https://zainebpenwala.github.io/world-clock-widget/demo.gif)
 
 ![World Clock screenshot](docs/screenshot.png)
 

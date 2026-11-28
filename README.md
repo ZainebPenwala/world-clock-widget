@@ -109,6 +109,10 @@ The result appears in `dist/` for the OS you build on (build on Windows for `.ex
   - macOS: `~/Library/Application Support/world-clock-widget/settings.json`
   - Linux: `~/.config/world-clock-widget/settings.json`
 
+## Updates
+
+New versions are published on the [Releases page](https://github.com/ZainebPenwala/world-clock-widget/releases). To get notified when a release is published, click **Watch** at the top of this repository, choose **Custom**, then enable **Releases**.
+
 ## Troubleshooting
 
 | Problem | Fix |

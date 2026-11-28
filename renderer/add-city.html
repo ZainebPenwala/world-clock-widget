@@ -1,0 +1,19 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+  <title>World Clock - Add a city</title>
+  <link rel="stylesheet" href="add-city.css">
+</head>
+<body>
+  <label for="search">Search for a city, country or time zone:</label>
+  <input id="search" autocomplete="off" spellcheck="false">
+  <ul id="results"></ul>
+  <label for="name">Show it on the clock as:</label>
+  <input id="name" maxlength="24" autocomplete="off">
+  <div id="hint"></div>
+  <div class="buttons"><button id="add" class="primary">Add</button><button id="cancel">Cancel</button></div>
+  <script src="add-city.js"></script>
+</body>
+</html>

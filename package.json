@@ -1,0 +1,66 @@
+{
+  "name": "world-clock-widget",
+  "version": "1.0.0",
+  "description": "A slim, always-on-top world clock desktop widget for Windows, macOS and Linux.",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "start:reset": "electron . --reset",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.worldclock.widget",
+    "productName": "World Clock",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**",
+      "renderer/**"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.utilities",
+      "extendInfo": {
+        "LSUIElement": true
+      }
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility"
+    }
+  },
+  "author": "YOUR NAME <you@example.com>",
+  "homepage": "https://github.com/yourname/world-clock-widget",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yourname/world-clock-widget.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourname/world-clock-widget/issues"
+  },
+  "keywords": [
+    "world-clock",
+    "desktop-widget",
+    "electron",
+    "timezone",
+    "windows",
+    "macos",
+    "linux"
+  ]
+}

@@ -1,0 +1,10 @@
+:root { color-scheme: light dark; }
+body { margin: 14px; font: 13px "Segoe UI", system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; height: calc(100vh - 28px); }
+label { margin: 10px 0 4px; } label:first-child { margin-top: 0; }
+input { padding: 5px 6px; font: inherit; }
+#results { flex: 1; overflow-y: auto; margin: 8px 0 0; padding: 0; list-style: none; border: 1px solid #8884; }
+#results li { padding: 3px 8px; cursor: default; white-space: nowrap; }
+#results li.sel { background: #2b7de9; color: #fff; }
+#hint { color: #d0334d; min-height: 18px; margin-top: 6px; }
+.buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+button { width: 84px; padding: 4px 0; font: inherit; }

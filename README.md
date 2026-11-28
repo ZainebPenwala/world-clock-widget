@@ -31,8 +31,8 @@ Go to the [**Releases**](../../releases/latest) page and download the file for y
 |----|------|----------------|
 | Windows | `World Clock Setup x.y.z.exe` (installer) or `World Clock x.y.z.exe` (portable) | Double-click. If SmartScreen warns, click **More info → Run anyway** (the app isn't code-signed). |
 | macOS | `World Clock-x.y.z-arm64.dmg` (Apple Silicon: M1, M2, M3, M4...) or `World Clock-x.y.z.dmg` (Intel) | Open the dmg, drag **World Clock** to **Applications**, then follow [**macOS first launch**](#macos-first-launch) below. |
-| Linux (any) | `World Clock-x.y.z.AppImage` | `chmod +x "World Clock-"*.AppImage` then run it. |
-| Linux (Debian/Ubuntu) | `world-clock-widget_x.y.z_amd64.deb` | `sudo apt install ./world-clock-widget_*_amd64.deb` |
+| Linux (any) | `World Clock-x.y.z.AppImage` | Download it, then open Terminal and run `cd ~/Downloads`, `chmod +x "World Clock-x.y.z.AppImage"`, and `./"World Clock-x.y.z.AppImage"` (replace `x.y.z` with the downloaded version). |
+| Linux (Debian/Ubuntu) | `world-clock-widget_x.y.z_amd64.deb` | In Terminal, go to Downloads and run `sudo apt install ./world-clock-widget_x.y.z_amd64.deb` (replace `x.y.z` with the downloaded version). Then launch **World Clock** from your Applications menu. |
 
 Then right-click the bar and tick **Start at login** if you want it every time.
 

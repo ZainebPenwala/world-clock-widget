@@ -9,7 +9,6 @@ Works on **Windows, macOS and Linux**. Free, open source, no account, no trackin
   <img src="docs/demo.gif" alt="World Clock demo" width="720">
 </p>
 
-[▶ Open the demo full size](https://raw.githubusercontent.com/ZainebPenwala/world-clock-widget/main/docs/demo.gif)
 
 ![World Clock screenshot](docs/screenshot.png)
 

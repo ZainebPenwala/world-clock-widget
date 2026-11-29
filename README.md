@@ -1,17 +1,27 @@
-# 🌍 World Clock Widget
-
-A slim, always-on-top desktop bar that shows the current time in the cities your team works in,
-with live weather scenes behind each city. Works on **Windows, macOS and Linux**.
-Free, open source, no account, no tracking.
-
-<a href="https://zainebpenwala.github.io/world-clock-widget/demo.html"
-   target="_blank" rel="noopener noreferrer">▶ Open the World Clock demo</a>
-
+<h1 align="center">🌍 World Clock Widget</h1>
 
 <p align="center">
-  <img src="docs/ss_1.png" alt="World Clock screenshot 1" width="48%">
-  <img src="docs/ss_2.png" alt="World Clock screenshot 2" width="48%">
+  A slim, always-on-top desktop bar that shows the current time in the cities your team works in,<br>
+  with live weather scenes behind each city.<br>
+  Works on <b>Windows, macOS and Linux</b>. Free, open source, no account, no tracking.<br>
+  <sub>The clock works offline; the default Weather theme needs an internet connection (<a href="#internet-access-and-privacy">details</a>).</sub>
 </p>
+
+<p align="center">
+  <a href="https://github.com/ZainebPenwala/world-clock-widget/releases/latest">Download</a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="https://zainebpenwala.github.io/world-clock-widget/demo.html">Live demo</a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="#install">Install guide</a>
+</p>
+
+<p align="center">
+  <img src="docs/ss_1.png" alt="World Clock widget showing several cities with live weather scenes" width="48%">
+  &nbsp;
+  <img src="docs/ss_2.png" alt="World Clock widget screenshot" width="48%">
+</p>
+
+---
 
 **Jump to:** [Install](#install) · [Run from source](#run-from-source-developers) · [Using the widget](#using-the-widget) · [Themes](#themes-and-weather) · [Privacy](#internet-access-and-privacy) · [Troubleshooting](#troubleshooting)
 
@@ -185,10 +195,6 @@ Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).
   - Windows: `%APPDATA%\world-clock-widget\settings.json`
   - macOS: `~/Library/Application Support/world-clock-widget/settings.json`
   - Linux: `~/.config/world-clock-widget/settings.json`
-
-## Updates
-
-New versions are published on the [Releases page](https://github.com/ZainebPenwala/world-clock-widget/releases). To get notified when a release is published, click **Watch** at the top of this repository, choose **Custom**, then enable **Releases**.
 
 ## Troubleshooting
 

@@ -25,3 +25,65 @@ body.sky .cell > * { text-shadow: 0 1px 4px rgba(0,0,0,.55); }
 .time { font-size: 24px; font-weight: 600; color: var(--time); margin: -1px 0 0; font-variant-numeric: tabular-nums; }
 .sub { font-size: 11px; color: var(--sub); min-height: 14px; }
 .sub .next { color: var(--next); font-weight: 600; }
+
+/* ---- scaling (corner resize), close button, resize grips ---- */
+#card { transform: scale(var(--s, 1)); transform-origin: 0 0; }
+.cell { position: relative; overflow: hidden; }
+.cell > .head, .cell > .time, .cell > .sub { position: relative; z-index: 1; }
+#close { position: absolute; top: 4px; right: 6px; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255,255,255,.16); color: #fff; font: 13px/15px system-ui, sans-serif; text-align: center;
+  cursor: pointer; opacity: .4; transition: opacity .15s, background .15s; z-index: 4; }
+#card:hover #close { opacity: .9; }
+#close:hover { background: rgba(235,70,70,.9); opacity: 1; }
+.grip { position: fixed; width: 22px; height: 22px; z-index: 5; }
+.grip.tl { left: 0; top: 0; cursor: nwse-resize; }   .grip.br { right: 0; bottom: 0; cursor: nwse-resize; }
+.grip.tr { right: 0; top: 0; cursor: nesw-resize; }  .grip.bl { left: 0; bottom: 0; cursor: nesw-resize; }
+
+/* ---- Weather theme ---- */
+.wx { margin-left: 6px; font-size: 11px; color: var(--sub); }
+.fx { display: none; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: 8px; overflow: hidden; }
+body.weather .fx { display: block; }
+.fx.partly { background: rgba(120,130,145,.12); }  .fx.cloudy { background: rgba(110,120,135,.38); }
+.fx.rain { background: rgba(60,70,90,.48); }       .fx.storm { background: rgba(35,40,60,.58); }
+.fx.snow { background: rgba(190,205,225,.25); }    .fx.fog { background: rgba(200,205,210,.35); }
+.sun { position: absolute; top: -12px; right: -8px; width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle, #FFFBE0 0 30%, #FFD84A 60%, rgba(255,200,40,0) 74%);
+  box-shadow: 0 0 30px 12px rgba(255,214,80,.75); animation: pulse 3.2s ease-in-out infinite; }
+.fx.partly .sun { opacity: .8; }
+.sun .rays { position: absolute; inset: -22px; border-radius: 50%; animation: spin 26s linear infinite;
+  background: repeating-conic-gradient(rgba(255,235,130,.6) 0 7deg, transparent 7deg 22deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 28%, #000 42%, transparent 72%); mask-image: radial-gradient(circle, transparent 28%, #000 42%, transparent 72%); }
+.moon { position: absolute; top: 7px; right: 12px; width: 16px; height: 16px; border-radius: 50%;
+  box-shadow: inset -5px -2px 0 0 #F4F1D8; filter: drop-shadow(0 0 6px rgba(255,255,230,.7)); }
+.star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: twinkle 2.4s ease-in-out infinite; }
+.cloud { position: absolute; left: 0; width: 40px; height: 12px; border-radius: 12px; background: rgba(255,255,255,.72);
+  filter: blur(.6px); animation: drift linear infinite; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
+.cloud::before { width: 18px; height: 18px; left: 6px; top: -9px; }
+.cloud::after { width: 14px; height: 14px; left: 21px; top: -6px; }
+.fx.rain .cloud { background: rgba(125,135,150,.88); }  .fx.storm .cloud { background: rgba(70,75,92,.92); }
+.drop { position: absolute; top: -14px; width: 1.5px; background: linear-gradient(to bottom, rgba(200,225,255,0), rgba(205,228,255,.95)); animation: fall .8s linear infinite; }
+.flake { position: absolute; top: -6px; border-radius: 50%; background: #fff; opacity: .9; animation: snow 4s linear infinite; }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: flash 6s infinite; }
+.fogb { position: absolute; left: -20%; width: 140%; height: 14px; border-radius: 10px; background: rgba(235,240,245,.4);
+  filter: blur(5px); animation: fogm 9s ease-in-out infinite alternate; }
+@keyframes pulse { 0%, 100% { transform: scale(1); opacity: .95; } 50% { transform: scale(1.12); opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes drift { from { transform: translateX(-60px); } to { transform: translateX(180px); } }
+@keyframes fall { to { transform: translate(-8px, 100px); } }
+@keyframes snow { 0% { transform: translate(0, 0); } 50% { transform: translate(6px, 42px); } 100% { transform: translate(-4px, 96px); } }
+@keyframes flash { 0%, 91%, 96%, 100% { opacity: 0; } 92% { opacity: .75; } 93.5% { opacity: .1; } 94.5% { opacity: .55; } }
+@keyframes fogm { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+
+/* left/right edge grips + corner marks (visible hints, since macOS may not update the cursor while another app is active) */
+.grip.l, .grip.r { top: 22px; bottom: 22px; width: 12px; height: auto; cursor: ew-resize; }
+.grip.l { left: 0; } .grip.r { right: 0; }
+.grip::after { content: ""; position: absolute; width: 8px; height: 8px; opacity: 0; transition: opacity .15s; pointer-events: none;
+  filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
+.grip.l::after, .grip.r::after { display: none; }
+body:hover .grip::after { opacity: .8; }
+.grip.tl::after { left: 3px; top: 3px; border-left: 2px solid #fff; border-top: 2px solid #fff; }
+.grip.tr::after { right: 3px; top: 3px; border-right: 2px solid #fff; border-top: 2px solid #fff; }
+.grip.bl::after { left: 3px; bottom: 3px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; }
+.grip.br::after { right: 3px; bottom: 3px; border-right: 2px solid #fff; border-bottom: 2px solid #fff; }

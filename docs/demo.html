@@ -12,14 +12,18 @@
       place-items: center;
       background: #171717;
     }
-    img {
+    video {
       display: block;
       width: min(95vw, 1100px);
       height: auto;
+      max-height: 90vh;
     }
   </style>
 </head>
 <body>
-  <img src="world-clock-demo.gif" alt="World Clock widget demo">
+  <video controls playsinline preload="metadata" width="100%">
+  <source src="final_video.mp4" type="video/mp4">
+  Your browser does not support video playback.
+  </video>
 </body>
 </html>

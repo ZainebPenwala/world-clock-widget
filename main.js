@@ -3,6 +3,7 @@ const path = require('path');
 const { CITY_CATALOG, DEFAULT_CITIES } = require('./src/cities');
 const store = require('./src/settings');
 const autostart = require('./src/autostart');
+const wx = require('./src/weather');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }   // single instance
 if (process.platform === 'linux') app.commandLine.appendSwitch('enable-transparent-visuals');
@@ -10,10 +11,20 @@ if (process.platform === 'linux') app.commandLine.appendSwitch('enable-transpare
 let S, win = null, dlg = null, busy = false, menuOpen = false, drag = null;
 let tip = null, tipWanted = false, tipVisible = false, tipLeft = 0;
 const WIN_FRAME = process.platform === 'win32' ? { thickFrame: false } : {};
+const MIN_SCALE = 0.6, MAX_SCALE = 2.5;
+let nat = { cw: 300, ch: 60 }, fitSize = null, rs = null, wxSig = null, weather = {};   // natural card size, resize drag, weather state
 const PAD = 14; // transparent margin around the card (room for the shadow)
 
 const save = () => store.save(S);
-const push = () => win && !win.isDestroyed() && win.webContents.send('settings:changed', S);
+const push = () => { if (win && !win.isDestroyed()) win.webContents.send('settings:changed', S); maybeWeather(); };
+function sendWeather() { if (win && !win.isDestroyed()) win.webContents.send('weather:update', weather); }
+async function refreshWeather() { weather = { ...weather, ...(await wx.fetchAll(S, save)) }; sendWeather(); }
+function maybeWeather() {   // fetch only when the Weather theme is on and the city list/theme changed
+  const sig = S.theme === 'weather' ? S.cities.map(wx.keyOf).sort().join(';') : null;
+  if (sig === wxSig) return;
+  wxSig = sig;
+  if (sig) refreshWeather();
+}
 function virtualBounds() {
   const d = screen.getAllDisplays();
   const l = Math.min(...d.map(x => x.bounds.x)), t = Math.min(...d.map(x => x.bounds.y));
@@ -59,22 +70,47 @@ function createWindow() {
 ipcMain.handle('settings:get', () => S);
 ipcMain.handle('catalog:get', () => CITY_CATALOG);
 
-ipcMain.on('window:resize', (_e, w, h) => {
+// The renderer reports the card's natural size (cw, ch) and the size it actually occupies on screen (fw, fh).
+ipcMain.on('window:resize', (_e, cw, ch, fw, fh) => { nat = { cw, ch }; fitSize = fw && fh ? { w: fw, h: fh } : null; if (!rs) applySize(); });
+function applySize() {
   if (!win) return;
-  w = Math.ceil(w); h = Math.ceil(h);
+  const w = fitSize ? fitSize.w : Math.ceil(nat.cw * S.scale) + 2 * PAD;
+  const h = fitSize ? fitSize.h : Math.ceil(nat.ch * S.scale) + 2 * PAD;
   const b = win.getBounds(), v = virtualBounds();
   const anchorRight = b.x + b.width / 2 > (v.l + v.r) / 2;   // grow/shrink towards the left on the right half
   const x = anchorRight ? b.x + b.width - w : b.x;
   const flip = process.platform !== 'win32';   // toggling resizable on Windows redraws a ghost title bar
   if (flip) win.setResizable(true);
   win.setBounds({ x, y: b.y, width: w, height: h });
+  { const g = win.getBounds(); if (g.width !== w || g.height !== h) win.setSize(w, h); }   // some platforms ignore setBounds sizes
   if (flip) win.setResizable(false);
   if (S.left == null || S.top == null) defaultPosition();
   else if (!win.isVisible()) win.setPosition(S.left, S.top);
   confirmOnScreen();
   if (!win.isVisible()) win.show();
   savePosition();
+}
+
+ipcMain.handle('weather:get', () => weather);
+ipcMain.on('app:quit', () => app.quit());
+
+// Corner resize: scales the whole widget, keeping the opposite corner fixed.
+ipcMain.on('rs:start', (_e, corner, sx, sy) => { hideTip(); if (win) rs = { corner, sx, sy, b: win.getBounds() }; });
+ipcMain.on('rs:move', (_e, sx, sy) => {
+  if (!rs || !win) return;
+  const c = rs.corner, edge = c.length === 1, left = c.includes('l'), top = c.includes('t');
+  const sX = (rs.b.width - 2 * PAD + (left ? -(sx - rs.sx) : sx - rs.sx)) / nat.cw;
+  const sY = (rs.b.height - 2 * PAD + (top ? -(sy - rs.sy) : sy - rs.sy)) / nat.ch;
+  const s = Math.min(MAX_SCALE, Math.max(MIN_SCALE, edge ? sX : (sX + sY) / 2));   // left/right edges scale by width only
+  const w = Math.ceil(nat.cw * s) + 2 * PAD, h = Math.ceil(nat.ch * s) + 2 * PAD;
+  S.scale = s;
+  const flip = process.platform !== 'win32';
+  if (flip) win.setResizable(true);
+  win.setBounds({ x: Math.round(left ? rs.b.x + rs.b.width - w : rs.b.x), y: Math.round(top ? rs.b.y + rs.b.height - h : rs.b.y), width: w, height: h });
+  if (flip) win.setResizable(false);
+  win.webContents.send('scale:changed', s);
 });
+ipcMain.on('rs:end', () => { if (!rs) return; rs = null; confirmOnScreen(); savePosition(); });
 
 ipcMain.on('drag:start', (_e, sx, sy) => { hideTip(); const [x, y] = win.getPosition(); drag = { sx, sy, x, y }; });
 ipcMain.on('drag:move', (_e, sx, sy) => { if (drag && win) win.setPosition(Math.round(drag.x + sx - drag.sx), Math.round(drag.y + sy - drag.sy)); });
@@ -101,6 +137,8 @@ function createTip() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
   });
   tip.setMenu(null);
+  tip.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });   // follow you across macOS Spaces / full-screen apps
+  if (process.platform === 'darwin') app.dock.hide();
   tip.setIgnoreMouseEvents(true);
   tip.loadFile(path.join(__dirname, 'renderer', 'tooltip.html'));
 }
@@ -183,11 +221,14 @@ ipcMain.on('menu:show', () => {
         ] })) },
     { label: 'Reset to default cities', click: resetCities },
     { type: 'separator' },
-    toggle('Sky colours', 'sky'),
+    { label: 'Theme', submenu: [['dark', 'Dark'], ['sky', 'Sky colours'], ['weather', 'Weather (live)']].map(([id, label]) =>
+        ({ label, type: 'radio', checked: S.theme === id, click: () => { S.theme = id; save(); push(); } })) },
+    toggle('Temperature in °F', 'fahrenheit'),
     toggle('Always on top', 'topmost', applyTopmost),
     toggle('24-hour clock', 'use24h'),
     toggle('Show seconds', 'showSeconds'),
     { label: 'Reset position', click: () => { defaultPosition(); savePosition(); } },
+    { label: 'Reset size', click: () => { S.scale = 1; fitSize = null; save(); win.webContents.send('scale:changed', 1); applySize(); } },
     { label: 'Start at login', type: 'checkbox', checked: autostart.isEnabled(), click: m => autostart.set(m.checked) },
     { type: 'separator' },
     { label: 'Exit', click: () => app.quit() }
@@ -202,6 +243,8 @@ app.whenReady().then(() => {
   if (process.platform === 'darwin') app.dock.hide();
   createWindow();
   createTip();
+  maybeWeather();
+  setInterval(() => { if (S.theme === 'weather') refreshWeather(); }, 15 * 60 * 1000);
   // Keep it on top: other apps / full-screen windows / screen switches can bury it.
   let ticks = 0;
   setInterval(() => {
@@ -217,6 +260,17 @@ app.whenReady().then(() => {
   }, 2000);
   screen.on('display-metrics-changed', confirmOnScreen);
   screen.on('display-removed', confirmOnScreen);
+  // Hover detection: DOM mouse events don't reach an inactive app on macOS, so poll the cursor instead.
+  let lastHover = '';
+  setInterval(() => {
+    if (!win || win.isDestroyed() || !win.isVisible() || busy || menuOpen || drag || rs) return;
+    const p = screen.getCursorScreenPoint(), b = win.getBounds();
+    const inside = p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;
+    const key = inside ? `${p.x},${p.y}` : '';
+    if (key === lastHover) return;
+    lastHover = key;
+    win.webContents.send('hover', inside ? { x: p.x - b.x, y: p.y - b.y, sx: b.x } : null);
+  }, 100);
 });
 app.on('second-instance', () => { if (win) win.showInactive(); });
 app.on('window-all-closed', () => app.quit());

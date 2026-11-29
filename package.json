@@ -1,6 +1,6 @@
 {
   "name": "world-clock-widget",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "A slim, always-on-top world clock desktop widget for Windows, macOS and Linux.",
   "main": "main.js",
   "license": "MIT",
